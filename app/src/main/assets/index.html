@@ -85,7 +85,7 @@ function valList(a){
 var VALDEF={efecto:'speed',dar:'minecraft:diamond',invocar:'minecraft:zombie',sonido:'random.levelup',particula:'minecraft:heart_particle'};
 function ruleText(r){var tr=TRIG.filter(function(x){return x[0]===r.trig})[0],ac=ACT.filter(function(x){return x[0]===r.act})[0];return tr[1]+' '+tr[2]+(r.subj?' ('+esc(nm(r.subj))+')':'')+' → '+ac[1]+' '+ac[2]}
 function dflt(){return{
- mob:{name:'',base:'zombie',size:'normal',str:'normal',spd:'normal',mode:'hostil',pw:[],egg:'1',wild:'',freq:'normal',c1:'#43a047',c2:'#212121',loot:[],ing:[],shape:''},
+ mob:{name:'',base:'zombie',size:'normal',str:'normal',spd:'normal',mode:'hostil',pw:[],egg:'1',wild:'',freq:'normal',c1:'#43a047',c2:'#212121',loot:[],ing:[],shape:'',eggStyle:'colores',eggName:''},
  block:{name:'',color:'#1e88e5',light:'0',hard:'normal',ing:[],shape:''},
  item:{name:'',kind:'espada',color:'#e53935',power:'normal',glow:'0',ing:[],use:'',hit:'',eat:''},
  rule:{trig:'usar',subj:'',act:'mensaje',who:'player',val:'',amt:'medio',lvl:'suave',brk:'0',text:'¡Hola!',every:'10'},
@@ -118,7 +118,7 @@ mob:function(){return head('🐲 Criatura')
  +aiStep()
  +step('7. Poderes (hasta 4)',(S.mob.ai?'<p style="margin:0 0 6px"><small>Con comportamientos personalizados, para disparar usa el comportamiento 🏹 Disparar.</small></p>':'')+opts('mob.pw',S.mob.ai?PW.filter(function(o){return['bolafuego','calavera','nieve'].indexOf(o[0])<0}):PW,1,4))
  +step('8. ¿Cómo aparece?','<p><small>Siempre podrás invocarlo con un comando.</small></p>'+opts('mob.egg',[['1','🥚','Con huevo'],['0','🚫','Sin huevo']])+'<p><b>¿Aparece solo en el mundo?</b></p>'+opts('mob.wild',WILD)+(S.mob.wild?'<p><b>¿Cuántos?</b></p>'+opts('mob.freq',[['raro','🍀','Pocos'],['normal','🙂','Normal'],['mucho','🎉','Muchos']]):''))
- +shapeChoice('mob')+(S.mob.shape&&shapeById(S.mob.shape)?'':skinStep())+step('9. Colores del huevo','<div class="half"><input type="color" data-i="mob.c1" value="'+S.mob.c1+'"><input type="color" data-i="mob.c2" value="'+S.mob.c2+'"></div>')
+ +shapeChoice('mob')+(S.mob.shape&&shapeById(S.mob.shape)?'':skinStep())+step('9. 🥚 Huevo generador',S.mob.egg==='0'?'<p>Esta criatura no tiene huevo.</p>'+btn('alt','🥚 Darle un huevo','data-go="egg"'):'<div style="display:flex;gap:12px;align-items:center"><img src="data:image/png;base64,'+eggSrc(S.mob)+'" style="width:64px;height:64px;image-rendering:pixelated;border:3px solid #2b2118;border-radius:6px;background:#e9e2d4"><div><b>'+esc(eggName(S.mob))+'</b><br><small>'+(S.mob.eggStyle==='dibujo'&&S.mob.eggTex?'Con tu dibujo':'Dos colores')+'</small></div></div>'+btn('pur','🥚 Personalizar huevo','data-go="egg"'))
  +step('10. ¿Qué suelta al morir? (hasta 3)',opts('mob.loot',LOOT,1,3))
  +btn('','✅ ¡Crear criatura!','data-make="mob"')},
 block:function(){return head('🧱 Bloque')
@@ -150,7 +150,7 @@ rule:function(){var r=S.rule,k=SUBJ[r.trig],h=head('🧠 Regla de magia')+'<p><s
  return h+btn('pur','✅ ¡Crear regla!','data-make="rule"')},
 draw:function(){var D=S.draw,T=[['lapiz','✏️','Lápiz'],['balde','🪣','Rellenar'],['goma','🧽','Borrar'],['gotero','💧','Copiar color']];
  var b=function(a,e,t,on){return'<button type="button" class="opt'+(on?' on':'')+'" '+a+'><span class="e">'+e+'</span>'+t+'</button>'};
- return'<div class="top"><button class="back" data-dback="1">⬅️</button><h1>🎨 Dibujar '+(D.kind==='block'?'bloque':'objeto')+'</h1></div>'
+ return'<div class="top"><button class="back" data-dback="1">⬅️</button><h1>🎨 Dibujar '+(D.kind==='block'?'bloque':D.kind==='egg'?'huevo':'objeto')+'</h1></div>'
  +'<div class="card"><canvas id="lienzo" width="320" height="320" style="-webkit-user-select:none;user-select:none;width:100%;max-width:360px;display:block;margin:0 auto;touch-action:none;border:3px solid #2b2118;border-radius:4px"></canvas>'
  +'<p style="text-align:center;margin:8px 0 0"><small>Así se verá: </small><canvas id="mini" width="16" height="16" style="width:48px;height:48px;image-rendering:pixelated;vertical-align:middle;border:2px solid #2b2118"></canvas></p></div>'
  +step('Herramienta','<div class="grid">'+T.map(function(t){return b('data-dt="'+t[0]+'"',t[1],t[2],D.tool===t[0])}).join('')+'</div>'
@@ -311,7 +311,8 @@ function ITEMRT(world,system,IT){
 function genScript(){var rs=P.rules.map(function(r){var o=ruleCmd(r);return{t:r.trig,s:r.subj,w:r.who,e:+r.every||10,k:o.k,c:o.c,r:o.r,b:o.b}});
  return'import { world, system } from "@minecraft/server";\nvar R = '+JSON.stringify(rs)+';\nvar IT = '+JSON.stringify(itemPowerList())+';\n('+RUNTIME.toString()+')(world, system, R);\n('+ITEMRT.toString()+')(world, system, IT);\n'}
 var USED={};function useShape(sh){USED[sh.id]=sh}
-async function build(){USED={};
+var EGGT={};
+async function build(){USED={};EGGT={};
  if(!P.pk)P.pk={b:uuid(),r:uuid(),bm:uuid(),rm:uuid(),sm:uuid(),v:0};P.pk.v++;saveP();var VER=[1,0,P.pk.v];
  var name=P.name.trim()||'Mi addon',zip=new JSZip(),bp=zip.folder(name+' BP'),rp=zip.folder(name+' RP'),bH=P.pk.b,rH=P.pk.r,lang='';
  var mf=function(n,d,u,t,dep,mu){return{format_version:2,header:{name:name+n+' (v'+P.pk.v+')',description:d,uuid:u,version:VER,min_engine_version:[1,21,0]},modules:[{type:t,uuid:mu,version:VER}],dependencies:[{uuid:dep,version:VER}]}};
@@ -320,22 +321,23 @@ async function build(){USED={};
  bp.file('manifest.json',JSON.stringify(bm,null,2));
  rp.file('manifest.json',JSON.stringify(mf(' - Apariencia','Texturas y dibujos. Debe estar ACTIVO en el mundo.',rH,'resources',bH,P.pk.rm),null,2));
  P.mobs.forEach(function(o){var m=mobParams(o),full=NS+':'+m.id,b=MOBS.filter(function(x){return x.k===m.base})[0]||MOBS[0],d=JSON.parse(JSON.stringify(b.d));
-  d.identifier=full;d.spawn_egg={base_color:o.c1.toUpperCase(),overlay_color:o.c2.toUpperCase()};if(o.skin){d=humanoidClient('textures/entity/'+NS+'_'+m.id);d.identifier=full;d.spawn_egg={base_color:o.c1.toUpperCase(),overlay_color:o.c2.toUpperCase()};rp.file('textures/entity/'+NS+'_'+m.id+'.png',o.skin,{base64:true})}
+  d.identifier=full;d.spawn_egg=eggDef(o,m);if(o.skin){d=humanoidClient('textures/entity/'+NS+'_'+m.id);d.identifier=full;d.spawn_egg=eggDef(o,m);rp.file('textures/entity/'+NS+'_'+m.id+'.png',o.skin,{base64:true})}
   var shm=o.shape&&shapeById(o.shape);
-  if(shm){useShape(shm);d={identifier:full,materials:{default:'entity_alphatest'},textures:{default:'textures/entity/shape_'+shm.id},geometry:{default:'geometry.'+NS+'_shape_'+shm.id},render_controllers:['controller.render.default'],spawn_egg:{base_color:o.c1.toUpperCase(),overlay_color:o.c2.toUpperCase()}}}
+  if(shm){useShape(shm);d={identifier:full,materials:{default:'entity_alphatest'},textures:{default:'textures/entity/shape_'+shm.id},geometry:{default:'geometry.'+NS+'_shape_'+shm.id},render_controllers:['controller.render.default'],spawn_egg:eggDef(o,m)}}
+  if(o.egg!=='0'&&o.eggStyle==='dibujo'&&o.eggTex){EGGT[NS+'_egg_'+m.id]='textures/items/egg_'+m.id;rp.file('textures/items/egg_'+m.id+'.png',o.eggTex,{base64:true})}
   bp.file('entities/'+m.id+'.json',JSON.stringify(mobEnt(m,o.egg!=='0',o.ai&&o.ai.length?o.ai:(o.ai?[]:null)),null,2));
   rp.file('entity/'+m.id+'.entity.json',JSON.stringify({format_version:(o.skin||shm)?'1.10.0':b.v,'minecraft:client_entity':{description:d}},null,2));
   if(o.wild)bp.file('spawn_rules/'+m.id+'.json',JSON.stringify(spawnRule(m.id,o.wild,o.freq,o.mode==='pasivo'?'animal':'monster'),null,2));
   if(m.loot)bp.file('loot_tables/'+NS+'/'+m.loot+'.json',JSON.stringify({pools:[{rolls:1,entries:o.loot.map(function(i){return{type:'item',name:'minecraft:'+i,weight:1,functions:[{function:'set_count',count:{min:1,max:3}}]}})}]},null,2));
-  lang+='entity.'+full+'.name='+o.name+'\nitem.spawn_egg.entity.'+full+'.name=Huevo de '+o.name+'\n';recipe(bp,o)});
- var it={},tt={};
+  lang+='entity.'+full+'.name='+o.name+'\nitem.spawn_egg.entity.'+full+'.name='+eggName(o)+'\n';recipe(bp,o)});
+ var it={},tt={};Object.keys(EGGT).forEach(function(k){it[k]={textures:EGGT[k]}});
  P.items.forEach(function(o){var c={'minecraft:display_name':{value:o.name},'minecraft:icon':{textures:{default:o.id}},'minecraft:max_stack_size':o.kind==='espada'?1:64};
   if(o.kind==='espada'){c['minecraft:damage']={suave:4,normal:7,fuerte:10,super:16}[o.power]||7;c['minecraft:durability']={max_durability:{suave:250,normal:500,fuerte:1500,super:3000}[o.power]||500};c['minecraft:hand_equipped']=true;c['minecraft:enchantable']={slot:'sword',value:10}}
   if(o.kind==='comida'){c['minecraft:food']={nutrition:{poco:3,normal:6,mucho:10}[o.power]||6,saturation_modifier:0.6,can_always_eat:true};c['minecraft:use_animation']='eat';c['minecraft:tags']={tags:['minecraft:is_food']};c['minecraft:use_modifiers']={use_duration:1.6,movement_modifier:0.35}}
   if(o.glow==='1')c['minecraft:glint']=true;
   bp.file('items/'+o.id+'.json',JSON.stringify({format_version:'1.21.0','minecraft:item':{description:{identifier:NS+':'+o.id,menu_category:{category:o.kind==='espada'?'equipment':'items'}},components:c}},null,2));
   it[o.id]={textures:'textures/items/'+o.id};rp.file('textures/items/'+o.id+'.png',o.tex||icon(o.kind,o.color),{base64:true});recipe(bp,o)});
- if(P.items.length)rp.file('textures/item_texture.json',JSON.stringify({resource_pack_name:name,texture_name:'atlas.items',texture_data:it},null,2));
+ if(Object.keys(it).length)rp.file('textures/item_texture.json',JSON.stringify({resource_pack_name:name,texture_name:'atlas.items',texture_data:it},null,2));
  P.blocks.forEach(function(o){
   bp.file('blocks/'+o.id+'.json',JSON.stringify({format_version:'1.21.0','minecraft:block':{description:{identifier:NS+':'+o.id,menu_category:{category:'construction'}},components:{'minecraft:destructible_by_mining':{seconds_to_destroy:{blando:1,normal:3,duro:10,durisimo:50}[o.hard]||3},'minecraft:light_emission':+o.light||0,'minecraft:material_instances':{'*':{texture:'b_'+o.id,render_method:'opaque'}}}}},null,2));
   var shb=o.shape&&shapeById(o.shape);if(shb&&!fitsBlock(shb))shb=null;
@@ -357,12 +359,31 @@ async function send(){
  }catch(e){toast('Algo falló: '+(e&&e.message||e))}}
 // ---------- Editor de dibujo (16x16, estilo MCreator) ----------
 var PAL=['#000000','#3f3f3f','#7f7f7f','#bfbfbf','#ffffff','#5b3a1e','#8b5a2b','#c69c6d','#e53935','#ff8a80','#fb8c00','#fdd835','#fff59d','#43a047','#9ccc65','#1b5e20','#00acc1','#80deea','#1e88e5','#0d47a1','#8e24aa','#ce93d8','#d81b60','#f48fb1'];
-function autoIcon(kind){var o=S[kind];return kind==='item'?icon(o.kind,o.color):icon('',o.color,1)}
+function autoIcon(kind){if(kind==='egg')return eggIcon(S.mob.c1,S.mob.c2);var o=S[kind];return kind==='item'?icon(o.kind,o.color):icon('',o.color,1)}
+// ---------- Huevo generador ----------
+var EGG_ROWS=['......XXXX......','.....XXXXXX.....','....XXXXXXXX....','...XXXXXXXXXX...','...XXXXXXXXXX...','..XXXXXXXXXXXX..','..XXXXXXXXXXXX..','.XXXXXXXXXXXXXX.','.XXXXXXXXXXXXXX.','.XXXXXXXXXXXXXX.','.XXXXXXXXXXXXXX.','.XXXXXXXXXXXXXX.','..XXXXXXXXXXXX..','..XXXXXXXXXXXX..','...XXXXXXXXXX...','.....XXXXXX.....'];
+var EGG_SPOTS=[[6,2],[7,2],[9,4],[10,4],[10,5],[4,6],[5,6],[4,7],[11,8],[12,8],[12,9],[6,9],[7,9],[7,10],[3,11],[4,11],[9,12],[10,12],[10,13],[6,14]];
+function eggIcon(c1,c2){var c=document.createElement('canvas');c.width=c.height=16;var x=c.getContext('2d');
+ for(var y=0;y<16;y++)for(var k=0;k<16;k++){if(EGG_ROWS[y][k]!=='X')continue;var edge=k===0||k===15||EGG_ROWS[y][k-1]!=='X'||EGG_ROWS[y][k+1]!=='X'||y===0||y===15||EGG_ROWS[y-1][k]!=='X'||EGG_ROWS[y+1][k]!=='X';
+  x.fillStyle=edge?shade(c1,0.6):(k<6&&y<8?shade(c1,1.25):c1);x.fillRect(k,y,1,1)}
+ x.fillStyle=c2;EGG_SPOTS.forEach(function(p){x.fillRect(p[0],p[1],1,1)});return c.toDataURL('image/png').split(',')[1]}
+function eggSrc(m){return m.eggStyle==='dibujo'&&m.eggTex?m.eggTex:eggIcon(m.c1,m.c2)}
+function eggName(m){return(m.eggName||'').trim()||('Huevo de '+(m.name||'mi criatura'))}
+function eggDef(o,m){return o.eggStyle==='dibujo'&&o.eggTex?{texture:NS+'_egg_'+m.id,texture_index:0}:{base_color:o.c1.toUpperCase(),overlay_color:o.c2.toUpperCase()}}
+VIEW.egg=function(){var m=S.mob;
+ return'<div class="top"><button class="back" data-go="mob">⬅️</button><h1>🥚 Huevo generador</h1></div>'
+ +'<div class="card" style="text-align:center"><img src="data:image/png;base64,'+eggSrc(m)+'" style="width:128px;height:128px;image-rendering:pixelated;background:#e9e2d4;border:3px solid #2b2118;border-radius:8px"><p style="margin:8px 0 0"><b>'+esc(eggName(m))+'</b></p></div>'
+ +step('1. ¿Tiene huevo?',opts('mob.egg',[['1','🥚','Sí, con huevo'],['0','🚫','Sin huevo']])+'<p style="margin:4px 0 0"><small>Con huevo aparece en el inventario creativo para ponerla donde quieras.</small></p>')
+ +(m.egg==='0'?'':step('2. ¿Cómo se ve?',opts('mob.eggStyle',[['colores','🎨','Dos colores'],['dibujo','✏️','Mi dibujo']]))
+ +(m.eggStyle==='dibujo'?step('3. Tu dibujo','<p style="margin:0 0 6px"><small>Dibuja el huevo pixel por pixel (16×16).</small></p>'+btn('pur',m.eggTex?'✏️ Cambiar mi dibujo':'🎨 Dibujar mi huevo','data-draw="egg"')+(m.eggTex?'<button class="back" data-untex="egg">Quitar dibujo</button>':''))
+  :step('3. Colores','<p style="margin:0 0 6px"><b>Color de base</b></p>'+swatches('mob.c1')+'<input type="color" data-i="mob.c1" value="'+m.c1+'"><p style="margin:12px 0 6px"><b>Color de las manchas</b></p>'+swatches('mob.c2')+'<input type="color" data-i="mob.c2" value="'+m.c2+'">'))
+ +step('4. Nombre del huevo','<input type="text" maxlength="40" data-i="mob.eggName" placeholder="'+esc('Huevo de '+(m.name||'mi criatura'))+'" value="'+esc(m.eggName||'')+'">'))
+ +btn('','✅ Listo','data-go="mob"')};
 function drawStep(kind){var o=S[kind],src=o.tex||autoIcon(kind);
  return step('🎨 Dibújalo tú (opcional)','<div style="display:flex;gap:12px;align-items:center"><img src="data:image/png;base64,'+src+'" style="width:64px;height:64px;image-rendering:pixelated;border:3px solid #2b2118;border-radius:4px;background:#ddd">'
   +'<small>'+(o.tex?'Usarás tu dibujo.':'Ahora usa el color elegido. Puedes dibujarlo pixel por pixel.')+'</small></div>'
   +btn('pur',o.tex?'✏️ Cambiar mi dibujo':'🎨 Dibujar','data-draw="'+kind+'"')+(o.tex?'<button class="back" data-untex="'+kind+'">Quitar dibujo</button>':''))}
-function openDraw(kind){var D=S.draw;D.kind=kind;D.hist=[];D.px=[];for(var i=0;i<256;i++)D.px.push('');go('draw');
+function openDraw(kind){if(kind==='egg')S.egg={tex:S.mob.eggTex};var D=S.draw;D.kind=kind;D.hist=[];D.px=[];for(var i=0;i<256;i++)D.px.push('');go('draw');
  var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=c.height=16;var x=c.getContext('2d');x.drawImage(im,0,0);var d=x.getImageData(0,0,16,16).data;
   for(var i=0;i<256;i++)D.px[i]=d[i*4+3]<128?'':'#'+[0,1,2].map(function(k){return('0'+d[i*4+k].toString(16)).slice(-2)}).join('');if(scr==='draw')drawPaint()};
  im.src='data:image/png;base64,'+(S[kind].tex||autoIcon(kind))}
@@ -382,10 +403,11 @@ function drawInit(){var c=$('lienzo');if(!c)return;drawPaint();var down=false,la
  ['pointerup','pointercancel','pointerleave'].forEach(function(n){c.addEventListener(n,function(){down=false})})}
 function drawSave(){var D=S.draw,c=document.createElement('canvas');c.width=c.height=16;var x=c.getContext('2d'),fondo=D.kind==='block'?S.block.color:'';
  for(var i=0;i<256;i++){var v=D.px[i]||fondo;if(v){x.fillStyle=v;x.fillRect(i%16,i/16|0,1,1)}}
- S[D.kind].tex=c.toDataURL('image/png').split(',')[1];var k=D.kind;scr=k;toast('🎨 ¡Dibujo listo! Ahora termina de crear tu '+(k==='block'?'bloque':'objeto')+'.')}
+ var png=c.toDataURL('image/png').split(',')[1],k=D.kind;if(k==='egg'){S.mob.eggTex=png;S.mob.eggStyle='dibujo';scr='egg';return toast('🥚 ¡Huevo listo!')}
+ S[k].tex=png;scr=k;toast('🎨 ¡Dibujo listo! Ahora termina de crear tu '+(k==='block'?'bloque':'objeto')+'.')}
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var d=t.dataset,D=S.draw;
  if(d.draw)return openDraw(d.draw);
- if(d.untex){delete S[d.untex].tex;return render()}
+ if(d.untex){if(d.untex==='egg'){delete S.mob.eggTex;S.mob.eggStyle='colores';return render()}delete S[d.untex].tex;return render()}
  if(d.edit){var k=d.edit.split(':'),one={items:'item',blocks:'block',mobs:'mob'}[k[0]];S[one]=JSON.parse(JSON.stringify(P[k[0]][+k[1]]));return go(one)}
  if(d.dback)return go(D.kind);
  if(d.dt){D.tool=d.dt;return render()}
@@ -645,7 +667,10 @@ function mcGeoIndex(){if(MC.geo)return MC.geo;var G={};
  return MC.geo=G}
 function mcGeo(id,depth){var G=mcGeoIndex(),g=G[id];if(!g)return null;if(!g.parent||depth>8)return{tw:g.tw||64,th:g.th||32,bones:g.bones};
  var p=mcGeo(g.parent,(depth||0)+1);if(!p)return{tw:g.tw||64,th:g.th||32,bones:g.bones};var bones=p.bones.slice();
- g.bones.forEach(function(b){var i=-1;bones.forEach(function(x,k){if(x.name===b.name)i=k});if(i>=0)bones[i]=b;else bones.push(b)});return{tw:g.tw||p.tw,th:g.th||p.th,bones:bones}}
+ g.bones.forEach(function(b){var i=-1;bones.forEach(function(x,k){if(x.name===b.name)i=k});
+  var capa=(b.cubes||[]).length&&(b.cubes||[]).every(function(c){return(c.inflate||0)>0});
+  if(i>=0&&capa){bones[i]=Object.assign({},bones[i],{name:bones[i].name+'#base',parent:bones[i].parent});bones.push(b)}
+  else if(i>=0)bones[i]=b;else bones.push(b)});return{tw:g.tw||p.tw,th:g.th||p.th,bones:bones}}
 function tgaDecode(b64){var bin=atob(b64),u=new Uint8Array(bin.length),i;for(i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  var type=u[2],w=u[12]|u[13]<<8,h=u[14]|u[15]<<8,px=u[16]/8,desc=u[17],p=18+u[0]+(u[1]?(u[5]|u[6]<<8)*Math.ceil(u[7]/8):0);
  if(!(type===2||type===10)||(px!==3&&px!==4))return null;var n=w*h,out=new Uint8ClampedArray(n*4);i=0;
@@ -661,15 +686,39 @@ function rmat(r){if(!r)return null;var a=r[0]*Math.PI/180,b=r[1]*Math.PI/180,c=r
  // M = Rz * Ry * Rx (orden ZYX, como Blockbench)
  return[[cc*cb,cc*sb*sa-sc*ca,cc*sb*ca+sc*sa],[sc*cb,sc*sb*sa+cc*ca,sc*sb*ca-cc*sa],[-sb,cb*sa,cb*ca]]}
 function mvec(M,v,t){if(t)return[M[0][0]*v[0]+M[1][0]*v[1]+M[2][0]*v[2],M[0][1]*v[0]+M[1][1]*v[1]+M[2][1]*v[2],M[0][2]*v[0]+M[1][2]*v[1]+M[2][2]*v[2]];return[M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2],M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2],M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]]}
-var SKIPBONE=/armou?r|helmet|^(left|right)?_?item|saddle|^chest\d|^bag|leash|^bow$|halo|^cape|elytra|^hat$|^jacket$|sleeve|pants|^tools?$/i;
-function mcVoxelize(geo,tex,pose){var bones={},cubes=[];pose=pose||{};
+var SKIPBONE=/eggbelly|armou?r|helmet|^(left|right)?_?item|saddle|^chest\d|^bag|leash|^bow$|halo|^cape|elytra|^hat$|^jacket$|sleeve|pants|^tools?$/i;
+function mcLayBody(geo){
+ // Algunos animales (zorro, gato…) traen el cuerpo "parado" y el juego lo acuesta.
+ // Se gira solo el cuerpo (no sus hijos) y se elige el sentido que mejor calza con patas, cabeza y cola.
+ var nLeg=geo.bones.filter(function(b){return/leg/i.test(b.name||'')}).length,hasArm=geo.bones.some(function(b){return/arm/i.test(b.name||'')});
+ var body=geo.bones.filter(function(b){return/^body$/i.test(b.name||'')})[0];
+ if(!body||body.rotation||!(body.cubes||[]).length)return geo;
+ var bp=body.bind_pose_rotation,bp90=bp&&Math.abs(Math.abs(bp[0])-90)<1&&!bp[1]&&!bp[2];
+ if(bp&&!bp90)return geo;
+ var c0=body.cubes[0];if(c0.rotation)return geo;
+ if(!bp90){if(hasArm||nLeg<4||!(c0.size[1]>c0.size[2]))return geo;
+ var lz=[];geo.bones.forEach(function(b){if(/leg/i.test(b.name||''))(b.cubes||[]).forEach(function(c){if(c.origin&&c.size){lz.push(c.origin[2]);lz.push(c.origin[2]+c.size[2])}})});
+ if(!lz.length||Math.max.apply(0,lz)-Math.min.apply(0,lz)<=c0.size[2]+1)return geo;
+ var legTop=-1e9;geo.bones.forEach(function(b){if(/leg/i.test(b.name||''))(b.cubes||[]).forEach(function(c){if(c.origin&&c.size)legTop=Math.max(legTop,c.origin[1]+c.size[1])})});
+ var bodyBot=Math.min.apply(0,body.cubes.map(function(c){return c.origin[1]}));if(Math.abs(bodyBot-legTop)<=0.5)return geo}
+ var others=[];geo.bones.forEach(function(b){if(b!==body&&!b.rotation)(b.cubes||[]).forEach(function(c){if(c.origin&&c.size&&!c.rotation)others.push(c)})});
+ function box(c,ang){var o=c.origin,s=c.size,pv=body.pivot||[0,0,0];if(!ang)return[o[0],o[1],o[2],o[0]+s[0],o[1]+s[1],o[2]+s[2]];
+  var ys=[o[1]-pv[1],o[1]+s[1]-pv[1]],zs=[o[2]-pv[2],o[2]+s[2]-pv[2]],Y=[],Z=[];
+  ys.forEach(function(y){zs.forEach(function(z){Y.push(pv[1]+(ang>0?-z:z));Z.push(pv[2]+(ang>0?y:-y))})});
+  return[o[0],Math.min.apply(0,Y),Math.min.apply(0,Z),o[0]+s[0],Math.max.apply(0,Y),Math.max.apply(0,Z)]}
+ function gap(a,b){var g=0;for(var k=0;k<3;k++)g+=Math.max(0,a[k]-b[k+3],b[k]-a[k+3]);return g}
+ function score(ang){var t=0;body.cubes.forEach(function(c){var B=box(c,ang);others.forEach(function(o){t+=gap(B,box(o,0))})});return t}
+ var best=score(90)<=score(-90)?90:-90;
+ return{tw:geo.tw,th:geo.th,bones:geo.bones.map(function(b){var bb=b.bind_pose_rotation,same=b===body||(/^body#base$/i.test(b.name||'')&&(bp90?bb&&Math.abs(Math.abs(bb[0])-90)<1:!bb&&!b.rotation));return same?Object.assign({},b,{bind_pose_rotation:[MCBP*best,0,0],_mine:1}):b})}}
+var MCBP=-1;
+function mcVoxelize(geo,tex,pose){var bones={},cubes=[];pose=pose||{};geo=mcLayBody(geo);
 geo.bones.forEach(function(b){bones[(b.name||'').toLowerCase()]=b});
  function chain(b){var L=[],seen={};while(b&&!seen[b.name]){seen[b.name]=1;L.unshift(b);b=b.parent?bones[b.parent.toLowerCase()]:null}return L}
  function hidden(b){if(b.neverRender)return true;var seen={};while(b&&!seen[b.name]){seen[b.name]=1;if(SKIPBONE.test(b.name||''))return true;b=b.parent?bones[b.parent.toLowerCase()]:null}return false}
  // todo se pasa a espacio "Blockbench" (x espejado): from=[-(ox+sx),oy,oz], pivote [-px,py,pz], rotación [-rx,-ry,rz]
  function T(piv,rot,off){var M=rmat(rot?[-rot[0],-rot[1],rot[2]]:null),o=off&&(off[0]||off[1]||off[2])?[-off[0],off[1],off[2]]:null;if(!M&&!o)return null;return{M:M||[[1,0,0],[0,1,0],[0,0,1]],p:[-(piv||[0,0,0])[0],(piv||[0,0,0])[1],(piv||[0,0,0])[2]],o:o||[0,0,0]}}
  function boneT(x){var ps=pose[(x.name||'').toLowerCase()],r=x.rotation||null;if(ps&&(ps.r[0]||ps.r[1]||ps.r[2]))r=[(r?r[0]:0)+ps.r[0],(r?r[1]:0)+ps.r[1],(r?r[2]:0)+ps.r[2]];return T(x.pivot,r,ps&&ps.p)}
- geo.bones.forEach(function(b){if(hidden(b))return;var ch=chain(b).map(boneT).filter(Boolean),bpt=b.bind_pose_rotation?T(b.pivot,b.bind_pose_rotation):null;if(bpt)ch.push(bpt);
+ geo.bones.forEach(function(b){if(hidden(b))return;var ch=chain(b).map(boneT).filter(Boolean),bpt=b.bind_pose_rotation?T(b.pivot,b._mine?b.bind_pose_rotation:[-b.bind_pose_rotation[0],-b.bind_pose_rotation[1],-b.bind_pose_rotation[2]]):null;if(bpt)ch.push(bpt);
   (b.cubes||[]).forEach(function(c){if(!c.origin||!c.size)return;var s=c.size,o=c.origin,f=[-(o[0]+s[0]),o[1],o[2]],t=[f[0]+s[0],f[1]+s[1],f[2]+s[2]],lo=f.slice(),hi=t.slice(),inf=c.inflate||0;
    for(var k=0;k<3;k++){lo[k]-=inf;hi[k]+=inf;if(hi[k]-lo[k]<1){var m=(lo[k]+hi[k])/2;lo[k]=m-0.5;hi[k]=m+0.5}}
    var tr=ch.slice(),ct=T(c.pivot||[o[0]+s[0]/2,o[1]+s[1]/2,o[2]+s[2]/2],c.rotation);if(ct)tr.push(ct);

@@ -49,6 +49,10 @@ GitHub Actions compila, crea el Release con `TallerDeMods.apk` y el mensaje del 
 
 Al crear un **bloque** u **objeto** aparece "🎨 Dibújalo tú": un lienzo de 16×16 con lápiz, rellenar, borrar, copiar color, espejo, deshacer y paleta. El dibujo se usa como textura en Minecraft. En "Mi addon" el botón ✏️ permite cambiar cualquier cosa ya creada.
 
+## Huevo generador
+
+En la criatura, paso 9, "🥚 Personalizar huevo": se elige si tiene huevo, cómo se ve (dos colores —base y manchas— o un dibujo propio de 16×16 hecho pixel por pixel) y el nombre del huevo (por defecto "Huevo de …"). La vista previa muestra cómo quedará en el inventario.
+
 ## Comportamientos de las criaturas
 
 En la criatura, paso 6, "🧠 Personalizar comportamientos" abre un editor tipo MCreator: una lista ordenada donde **lo de más arriba es más importante**. Se puede agregar, quitar, subir y bajar cada comportamiento, y elegir sus opciones. Al abrirlo por primera vez se arma con lo que ya tenía la criatura (malvada, se defiende o amigable).
